@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>045NAFOTO · Pontos, agenda e eventos</title>
+<meta name="description" content="Mapa dos pontos fixos onde a 045NAFOTO fotografa, com dias e horários.">
+<meta property="og:title" content="Onde a 045NAFOTO fotografa">
+<meta property="og:description" content="Pontos fixos, dias e horários. Passou por lá? Suas fotos estão no 045nafoto.com.br">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src https://docs.google.com https://*.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root{
+    --navy:#0a3550; --navy-2:#0e4566; --navy-3:#145a82;
+    --cyan:#33bfe6; --green:#25d366; --ink:#0f172a; --muted:#64748b;
+    --line:#e2e8f0; --bg:#f4f7fa; --card:#fff; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .mock{background:#fde68a;color:#78350f;font-size:13px;font-weight:600;text-align:center;padding:6px 12px}
+
+  header{background:var(--navy);color:#fff;padding:18px 20px 22px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1280px;margin:0 auto}
+  .brand{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:22px;letter-spacing:.5px;text-decoration:none}
+  .brand b{color:var(--cyan)}
+  .top a.site{font-size:14px;opacity:.85;text-decoration:none;border:1px solid rgba(255,255,255,.3);padding:6px 12px;border-radius:999px}
+  .hero{max-width:1280px;margin:14px auto 0}
+  .eyebrow{color:var(--cyan);font-family:"Barlow Condensed",sans-serif;font-weight:600;letter-spacing:3px;font-size:15px;text-transform:uppercase}
+  h1{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:clamp(32px,5vw,52px);line-height:1;margin:4px 0 8px;text-transform:uppercase}
+  .hero p{margin:0;max-width:640px;color:#cbd5e1;font-size:15px;line-height:1.5}
+  .dot{width:10px;height:10px;border-radius:50%}
+
+  main{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:380px 1fr;gap:20px;padding:20px}
+  #map{height:calc(100vh - 140px);min-height:460px;border-radius:var(--radius);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08);order:2;position:sticky;top:70px}
+  aside{order:1;display:flex;flex-direction:column;gap:14px}
+  .group-title{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:6px 4px 0;display:flex;align-items:center;gap:8px}
+
+  .card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);overflow:hidden;display:flex;gap:0;cursor:pointer;transition:box-shadow .2s,border-color .2s}
+  .card:hover{box-shadow:0 6px 20px rgba(10,53,80,.10)}
+  .card.active{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(51,191,230,.25)}
+  .card img{width:96px;object-fit:cover;flex-shrink:0;background:#e2e8f0}
+  .card .body{padding:12px 14px;flex:1;min-width:0}
+  .card h3{margin:0 0 4px;font-size:15px;line-height:1.25}
+  .when{font-size:13px;font-weight:600;color:var(--navy-3);display:flex;align-items:center;gap:6px}
+  .desc{font-size:13px;color:var(--muted);margin:6px 0 0;line-height:1.45}
+  .status{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;margin-top:8px;padding:3px 9px;border-radius:999px;background:#f1f5f9;color:#334155}
+  .status.live{background:#dcfce7;color:#166534}
+  .status.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#16a34a;animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,163,74,.6)}100%{box-shadow:0 0 0 8px rgba(22,163,74,0)}}
+
+  .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .btn{display:inline-flex;align-items:center;gap:6px;font:600 12.5px Inter,sans-serif;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:#94a3b8}
+  .btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+  .btn svg{width:14px;height:14px}
+  .album{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--navy);color:#fff;text-decoration:none;font-weight:700;font-size:14px}
+  .album:hover{background:var(--navy-3)}
+  .leaflet-container a.album{color:#fff}
+  .leaflet-container a.btn{color:var(--ink)}
+  .album svg{width:20px;height:20px;color:var(--cyan);flex-shrink:0}
+  .album span{flex:1;display:flex;flex-direction:column;line-height:1.2}
+  .album small{font-weight:500;font-size:12px;color:var(--cyan)}
+  .album b{font-size:18px}
+  .actions .btn.primary{background:#fff;color:var(--ink);border-color:var(--line)}
+  .pophoto{position:relative;display:block}
+  .pophoto span{position:absolute;left:10px;bottom:10px;background:rgba(10,53,80,.85);color:#fff;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
+  .leaflet-tooltip.tip em{display:block;margin-top:6px;font-style:normal;color:var(--cyan);font-weight:600}
+
+  /* markers */
+  .pin{position:relative;width:38px;height:48px}
+  .pin .head{position:absolute;left:0;top:0;width:38px;height:38px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+  .pin svg{position:absolute;left:10px;top:9px;width:18px;height:18px;color:#fff}
+  .pin.active .head{box-shadow:0 0 0 5px rgba(51,191,230,.45),0 3px 10px rgba(0,0,0,.35)}
+  .leaflet-tooltip.tip{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:8px 11px;box-shadow:0 6px 18px rgba(0,0,0,.25);font:500 12.5px Inter,sans-serif;width:250px;white-space:normal}
+  .leaflet-tooltip.tip b{display:block;font-size:13.5px;margin-bottom:2px}
+  .leaflet-tooltip.tip span{color:var(--cyan);font-weight:600}
+  .leaflet-tooltip-top.tip::before{border-top-color:var(--navy)}
+  .leaflet-popup-content-wrapper{border-radius:14px}
+  .leaflet-popup-content{margin:0;width:270px!important}
+  .pop img{width:100%;height:120px;object-fit:cover;border-radius:14px 14px 0 0;display:block}
+  .pop .in{padding:12px 14px 14px}
+  .pop h3{margin:0 0 4px;font-size:15px}
+
+  /* share sheet */
+  .sheet-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-end;justify-content:center;z-index:2000}
+  .sheet-bg.open{display:flex}
+  .sheet{background:#fff;width:100%;max-width:420px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+  @media(min-width:700px){.sheet-bg{align-items:center}.sheet{border-radius:20px}}
+  .sheet h4{margin:0 0 4px;font-size:16px}
+  .sheet p{margin:0 0 14px;font-size:13px;color:var(--muted)}
+  .sheet .opt{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;font:600 14px Inter,sans-serif;margin-bottom:8px;cursor:pointer;text-decoration:none;color:var(--ink)}
+  .sheet .opt:hover{background:#f8fafc}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;z-index:3000;pointer-events:none}
+  .toast.show{opacity:1}
+
+  .wa{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:1500;display:flex;align-items:center;gap:8px;background:var(--green);color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(37,211,102,.45)}
+  .wa svg{width:20px;height:20px}
+  @media (max-width:480px){.card img{width:78px}.btn{padding:6px 9px;font-size:12px;gap:4px}.actions{gap:5px}}
+  .tabs{position:sticky;top:0;z-index:1000;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 2px 8px rgba(15,23,42,.04)}
+  .tabs-in{max-width:1280px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:0 14px;scrollbar-width:none}
+  .tabs-in::-webkit-scrollbar{display:none}
+  .tabs button{flex-shrink:0;background:none;border:0;border-bottom:3px solid transparent;padding:14px 12px 11px;font:600 14px Inter,sans-serif;color:var(--muted);cursor:pointer;white-space:nowrap}
+  .tabs button:hover{color:var(--ink)}
+  .tabs button[aria-selected="true"]{color:var(--navy);border-bottom-color:var(--cyan)}
+  .tab[hidden]{display:none!important}
+  .page{max-width:1280px;margin:0 auto;padding:20px 20px 10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .empty{background:#fff;border:1px dashed #cbd5e1;border-radius:var(--radius);padding:28px;text-align:center;color:var(--muted);font-size:14px}
+  .empty .btn{margin-top:12px}
+
+  .ev{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+  .ev .cover{position:relative;height:150px;background:linear-gradient(135deg,var(--navy),var(--navy-3))}
+  .ev .cover img{width:100%;height:100%;object-fit:cover;display:block}
+  .datebox{position:absolute;left:12px;top:12px;background:#fff;border-radius:12px;padding:6px 10px;text-align:center;line-height:1;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+  .datebox b{display:block;font:700 24px "Barlow Condensed",sans-serif;color:var(--navy)}
+  .datebox span{font-size:11px;font-weight:700;color:var(--cyan);text-transform:uppercase;letter-spacing:1px}
+  .cat{position:absolute;right:12px;top:12px;background:rgba(10,53,80,.85);color:#fff;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px}
+  .ev .body{padding:14px 16px 16px;flex:1;display:flex;flex-direction:column}
+  .ev h3{margin:0 0 6px;font-size:16px}
+  .meta{font-size:13px;color:var(--navy-3);font-weight:600;display:flex;flex-direction:column;gap:3px}
+  .ev .actions{margin-top:auto;padding-top:10px}
+
+  .day{margin-bottom:22px}
+  .day h2{font:700 24px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.5px;color:var(--navy);margin:0 0 10px;display:flex;align-items:center;gap:10px}
+  .day h2 small{font:600 12px Inter,sans-serif;color:#fff;background:var(--cyan);padding:3px 9px;border-radius:999px;text-transform:none;letter-spacing:0}
+  .slot{background:#fff;border:1px solid var(--line);border-radius:14px;display:flex;gap:14px;padding:12px 14px;margin-bottom:10px;align-items:flex-start}
+  .slot .time{flex-shrink:0;width:74px;font:700 20px "Barlow Condensed",sans-serif;color:var(--navy);line-height:1.05}
+  .slot .time small{display:block;font:500 12px Inter,sans-serif;color:var(--muted)}
+  .slot .info{flex:1;min-width:0}
+  .slot h3{margin:0 0 2px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#075985}
+  .tag.ponto{background:#dcfce7;color:#166534}
+
+  .person{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px;text-align:center}
+  .avatar{width:96px;height:96px;border-radius:50%;margin:0 auto 12px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font:700 34px "Barlow Condensed",sans-serif;overflow:hidden}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .person h3{margin:0;font-size:17px}
+  .person .role{color:var(--cyan);font-weight:700;font-size:13px;margin:2px 0 8px;text-transform:uppercase;letter-spacing:1px}
+  .person .actions{justify-content:center}
+
+  .steps{list-style:none;padding:0;margin:0 0 26px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;counter-reset:passo}
+  .steps li{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;counter-increment:passo;position:relative}
+  .steps li::before{content:counter(passo);display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;font:700 20px "Barlow Condensed",sans-serif;margin-bottom:10px}
+  .steps h3{margin:0 0 6px;font-size:15px}
+  .faq h2,.help-cta h2{font:700 22px "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--navy);margin:0 0 10px}
+  .faq details{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;padding:0 16px}
+  .faq summary{cursor:pointer;font-weight:600;font-size:15px;padding:14px 0}
+  .faq details p{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.5}
+  .help-cta{margin-top:22px;background:var(--navy);color:#fff;border-radius:var(--radius);padding:20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .help-cta h2{color:#fff;margin:0}
+  .help-cta .btn{font-size:14px;padding:10px 16px}
+  .btn.green{background:var(--green);border-color:var(--green);color:#fff}
+
+  footer{max-width:1280px;margin:0 auto;padding:4px 20px 100px;color:var(--muted);font-size:13px}
+
+  @media (max-width:900px){
+    main{grid-template-columns:1fr;padding:14px;gap:14px}
+    #map{order:1;position:relative;top:0;height:52vh;min-height:340px}
+    aside{order:2}
+    header{padding:14px 16px 18px}
+    .page{padding:14px 14px 10px}
+    .grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="mock">ESBOÇO · dados de exemplo, coordenadas fictícias</div>
+
+<header>
+  <div class="top">
+    <a class="brand" href="https://045nafoto.com.br">045<b>NAFOTO</b></a>
+    <a class="site" href="https://045nafoto.com.br">Ver minhas fotos →</a>
+  </div>
+  <div class="hero">
+    <div class="eyebrow" id="heroEyebrow">Pontos fixos de fotografia</div>
+    <h1 id="heroTitle">Onde a 045 fotografa</h1>
+    <p id="heroText">Passe por um destes pontos nos dias e horários indicados e depois encontre suas fotos no site, até pela selfie.</p>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Seções">
+  <div class="tabs-in">
+    <button role="tab" data-tab="mapa">Mapa dos pontos</button>
+    <button role="tab" data-tab="agenda">Agenda 045</button>
+    <button role="tab" data-tab="eventos">Próximos eventos</button>
+    <button role="tab" data-tab="equipe">Nossa equipe</button>
+    <button role="tab" data-tab="ajuda">Como comprar</button>
+  </div>
+</nav>
+
+<main class="tab" id="tab-mapa" role="tabpanel">
+  <div id="map" role="region" aria-label="Mapa dos pontos"></div>
+  <aside id="list"></aside>
+</main>
+
+<section class="tab page" id="tab-agenda" role="tabpanel" hidden><div id="agenda"></div></section>
+<section class="tab page" id="tab-eventos" role="tabpanel" hidden><div id="eventos" class="grid"></div></section>
+<section class="tab page" id="tab-equipe" role="tabpanel" hidden><div id="equipe" class="grid team"></div></section>
+<section class="tab page" id="tab-ajuda" role="tabpanel" hidden><div id="ajuda"></div></section>
+
+<footer>Horários podem mudar com chuva ou eventos. Na dúvida, chame no WhatsApp.</footer>
+
+<a class="wa" id="wa" target="_blank" rel="noopener">
+  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
+  Fale comigo no WhatsApp
+</a>
+
+<div class="sheet-bg" id="sheet" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <h4 id="sheetTitle">Compartilhar</h4>
+    <p id="sheetSub"></p>
+    <a class="opt" id="shareWa" target="_blank" rel="noopener">💬 Enviar pelo WhatsApp</a>
+    <button class="opt" id="shareCopy">🔗 Copiar link do ponto</button>
+    <button class="opt" id="shareClose" style="justify-content:center;color:var(--muted)">Fechar</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script>
+/* =====================================================================
+   Os pontos vêm da planilha "Site 045": aba "Pontos" (locais) e aba "Grupos" (link do álbum).
+   Para mudar um ponto, edite a planilha: a página lê de lá toda vez que abre.
+   ===================================================================== */
+const CONFIG = {
+  whatsapp: "5545991150045",
+  mensagemWhats: "Olá! Vi o mapa de pontos da 045NAFOTO e tenho uma dúvida.",
+  site: "https://045nafoto.com.br",
+  planilha: "10J-YHGc--YTPcZNDob7kER51gTkqq_QEPx5f6nUt2iI",
+  abaPontos: "Pontos",
+  abaGrupos: "Grupos",
+  cores: ["#22c55e","#33bfe6","#f59e0b","#a855f7","#ef4444","#14b8a6","#ec4899"],
+  horario: { dias: [0], inicio: "08:00", fim: "11:00" }   // usado quando a planilha deixa dias/horário em branco
+};
+let GRUPOS = {}, PONTOS = [];
+
+function lerCSV(txt){
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < txt.length; i++){
+    const ch = txt[i];
+    if (q){ if (ch === '"'){ if (txt[i+1] === '"'){ cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ","){ row.push(cell); cell = ""; }
+    else if (ch === "\n"){ row.push(cell); rows.push(row); row = []; cell = ""; }
+    else if (ch !== "\r") cell += ch;
+  }
+  if (cell || row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+const semAcento = t => (t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+const slug = t => semAcento(t).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function lerDias(t){
+  const mapa = { dom:0, seg:1, ter:2, qua:3, qui:4, sex:5, sab:6 };
+  const d = [...new Set(semAcento(t).split(/[\s,;\/]+|\be\b/).map(x => mapa[x.slice(0,3)]).filter(x => x !== undefined))];
+  return d.sort();
+}
+function lerHora(t){
+  const m = (t||"").match(/(\d{1,2})\s*[:h]\s*(\d{2})?/i);
+  return m ? `${m[1].padStart(2,"0")}:${m[2]||"00"}` : null;
+}
+function lerCoord(t){
+  const m = (t||"").match(/(-?\d{1,3}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)/);
+  return m ? [parseFloat(m[1]), parseFloat(m[2])] : null;
+}
+
+async function lerAba(aba){
+  const url = `https://docs.google.com/spreadsheets/d/${CONFIG.planilha}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(aba)}&t=${Date.now()}`;
+  const chave = "045-" + aba;
+  try {
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const txt = await r.text();
+    localStorage.setItem(chave, txt);
+    return lerCSV(txt);
+  } catch (e) {
+    const txt = localStorage.getItem(chave);
+    if (!txt) throw e;
+    return lerCSV(txt);
+  }
+}
+
+async function carregarPontos(){
+  const [[cab, ...linhas], tabGrupos] = await Promise.all([lerAba(CONFIG.abaPontos), lerAba(CONFIG.abaGrupos).catch(() => [[]])]);
+  const esc = t => t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const grupos = {};
+  const novoGrupo = nome => ({ nome, cor: CONFIG.cores[Object.keys(grupos).length % CONFIG.cores.length], ultimoAlbum: null });
+  for (const l of tabGrupos.slice(1)){
+    const nome = esc((l[0] || "").trim()); if (!nome) continue;
+    const g = slug(nome); grupos[g] = novoGrupo(nome);
+    const url = (l[1] || "").trim();
+    if (/^https?:\/\//.test(url)) grupos[g].ultimoAlbum = { url: esc(url), data: esc((l[2] || "").trim()) };
+  }
+  const col = nome => cab.findIndex(h => semAcento(h).startsWith(semAcento(nome)));
+  const C = { ativo: col("ativo"), nome: col("nome"), grupo: col("grupo"), dias: col("dias"), ini: col("inicio"), fim: col("fim"),
+              coord: col("coord"), desc: col("descri"), foto: col("foto") };
+  const v = (l, k) => C[k] >= 0 ? esc((l[C[k]] || "").trim()) : "";
+  const pontos = [], ids = {};
+  for (const l of linhas){
+    const nome = v(l,"nome"); if (!nome) continue;
+    if (!/^(true|verdadeiro|sim|x|1)$/i.test(v(l,"ativo"))) continue;
+    const c = lerCoord(v(l,"coord")); if (!c) continue;
+    const gNome = v(l,"grupo") || nome, g = slug(gNome);
+    if (!grupos[g]) grupos[g] = novoGrupo(gNome);
+    let id = slug(nome); if (ids[id]) id += "-" + (++ids[id]); else ids[id] = 1;
+    const dias = lerDias(v(l,"dias"));
+    pontos.push({ id, grupo: g, nome, lat: c[0], lng: c[1], descricao: v(l,"desc"), foto: esc(imgUrl(v(l,"foto").replace(/&amp;/g,"&"))),
+      horario: { dias: dias.length ? dias : CONFIG.horario.dias, inicio: lerHora(v(l,"ini")) || CONFIG.horario.inicio, fim: lerHora(v(l,"fim")) || CONFIG.horario.fim } });
+  }
+  for (const g of Object.keys(grupos)) if (!pontos.some(p => p.grupo === g)) delete grupos[g];
+  GRUPOS = grupos; PONTOS = pontos;
+}
+/* ===================================================================== */
+
+const DIAS = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+const DIAS_PL = ["Domingos","Segundas","Terças","Quartas","Quintas","Sextas","Sábados"];
+const $ = s => document.querySelector(s);
+const hora = h => h.replace(":00","h").replace(/^0/,"").replace(/:(\d\d)$/,"h$1");
+const horarioDe = p => p.horario || CONFIG.horario;
+const albumDe = p => GRUPOS[p.grupo].ultimoAlbum;
+const textoHorario = p => { const h = horarioDe(p); return `${[...h.dias].sort((x,y)=>(x+6)%7-(y+6)%7).map(d=>DIAS_PL[d]).join(" e ")}, ${hora(h.inicio)} às ${hora(h.fim)}`; };
+
+function agoraBR(){
+  const parts = new Intl.DateTimeFormat("en-US",{timeZone:"America/Sao_Paulo",weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const g = t => parts.find(x=>x.type===t).value;
+  const wd = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(g("weekday"));
+  return { wd, min: (+g("hour")%24)*60 + +g("minute"), date: new Date(+g("year"), +g("month")-1, +g("day")) };
+}
+const toMin = t => { const [h,m] = t.split(":").map(Number); return h*60+m; };
+function status(p){
+  const h = horarioDe(p), n = agoraBR();
+  if (h.dias.includes(n.wd) && n.min >= toMin(h.inicio) && n.min < toMin(h.fim)) return { live:true, txt:"Fotografando agora" };
+  for (let i=0;i<8;i++){
+    const wd = (n.wd+i)%7;
+    if (!h.dias.includes(wd)) continue;
+    if (i===0 && n.min >= toMin(h.inicio)) continue;
+    const d = new Date(n.date); d.setDate(d.getDate()+i);
+    const quando = i===0 ? "hoje" : i===1 ? "amanhã" : `${DIAS[wd]}, ${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}`;
+    return { live:false, txt:`Próxima vez: ${quando}, ${hora(h.inicio)}` };
+  }
+  return { live:false, txt:"" };
+}
+
+const linkPonto = p => location.href.split(/[?#]/)[0] + "?ponto=" + p.id;
+const rota = p => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+const waze = p => `https://waze.com/ul?ll=${p.lat},${p.lng}&navigate=yes`;
+const ico = {
+  cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  nav:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8z"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
+  img:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>'
+};
+function botaoAlbum(p){
+  const a = albumDe(p); if (!a) return "";
+  return `<a class="album" href="${a.url}" target="_blank" rel="noopener">${ico.img}<span>Ver último álbum${a.data?`<small>${a.data}</small>`:""}</span><b>→</b></a>`;
+}
+function acoes(p){
+  return `${botaoAlbum(p)}<div class="actions">
+    <a class="btn primary" href="${rota(p)}" target="_blank" rel="noopener">${ico.nav} Como chegar</a>
+    <a class="btn" href="${waze(p)}" target="_blank" rel="noopener">Waze</a>
+    <button class="btn" data-share="${p.id}">${ico.share} Compartilhar</button>
+  </div>`;
+}
+
+/* map */
+const map = L.map("map", { scrollWheelZoom: false, zoomControl: true });
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+}).addTo(map);
+map.on("focus", () => map.scrollWheelZoom.enable());
+
+const markers = {}, layers = {};
+function desenhar(){
+Object.keys(GRUPOS).forEach(g => layers[g] = L.layerGroup().addTo(map));
+
+PONTOS.forEach(p => {
+  const cor = GRUPOS[p.grupo].cor;
+  const icon = L.divIcon({ className:"", iconSize:[38,48], iconAnchor:[19,46], popupAnchor:[0,-42], tooltipAnchor:[0,-44],
+    html:`<div class="pin" data-pin="${p.id}"><div class="head" style="background:${cor}"></div>${ico.cam}</div>` });
+  const m = L.marker([p.lat,p.lng], { icon, title: p.nome, alt: p.nome }).addTo(layers[p.grupo]);
+  m.bindTooltip(`<b>${p.nome}</b><span>${textoHorario(p)}</span><br>${p.descricao}${albumDe(p)?`<em>📷 Último álbum${albumDe(p).data?`: ${albumDe(p).data}`:""} · clique no ponto</em>`:""}`, { className:"tip", direction:"top", opacity:1 });
+  m.bindPopup(() => {
+    const s = status(p);
+    const a = albumDe(p);
+    const img = p.foto ? `<img src="${p.foto}" alt="">` : "";
+    return `<div class="pop">${a && img ? `<a class="pophoto" href="${a.url}" target="_blank" rel="noopener">${img}<span>${a.data?`Ver álbum de ${a.data}`:"Ver último álbum"}</span></a>` : img}<div class="in">
+      <h3>${p.nome}</h3><div class="when">${ico.clock} ${textoHorario(p)}</div>
+      <p class="desc">${p.descricao}</p>${s.txt?`<span class="status ${s.live?"live":""}">${s.txt}</span>`:""}${acoes(p)}</div></div>`;
+  }, { maxWidth: 300, autoPanPadding: [24, 24] });
+  m.on("popupopen", () => { m.closeTooltip(); ativar(p.id, false); });
+  markers[p.id] = m;
+});
+if (PONTOS.length) map.fitBounds(L.latLngBounds(PONTOS.map(p => [p.lat,p.lng])), { padding:[50,50], maxZoom: 15 });
+else { map.setView([-25.29,-54.06], 11); $("#list").innerHTML = '<p class="desc">Nenhum ponto ativo no momento. Chame no WhatsApp para saber onde estaremos.</p>'; }
+
+/* list */
+const list = $("#list");
+Object.entries(GRUPOS).forEach(([g,info]) => {
+
+  const t = document.createElement("div");
+  t.className = "group-title"; t.dataset.grupo = g;
+  t.innerHTML = `<span class="dot" style="background:${info.cor}"></span>${info.nome}`;
+  list.appendChild(t);
+  PONTOS.filter(p => p.grupo === g).forEach(p => {
+    const s = status(p);
+    const c = document.createElement("article");
+    c.className = "card"; c.id = "card-" + p.id; c.dataset.grupo = g;
+    c.innerHTML = `${p.foto?`<img src="${p.foto}" alt="" loading="lazy">`:""}<div class="body">
+      <h3>${p.nome}</h3><div class="when">${ico.clock} ${textoHorario(p)}</div>
+      <p class="desc">${p.descricao}</p>${s.txt?`<span class="status ${s.live?"live":""}">${s.txt}</span>`:""}${acoes(p)}</div>`;
+    c.addEventListener("click", e => { if (e.target.closest("a,button")) return; abrir(p.id); });
+    list.appendChild(c);
+  });
+});
+
+}
+
+function ativar(id, scroll){
+  document.querySelectorAll(".card.active,.pin.active").forEach(e => e.classList.remove("active"));
+  const c = $("#card-"+id); if (c){ c.classList.add("active"); if (scroll) c.scrollIntoView({behavior:"smooth",block:"nearest"}); }
+  const pin = document.querySelector(`[data-pin="${id}"]`); if (pin) pin.classList.add("active");
+}
+function abrir(id){
+  const p = PONTOS.find(x => x.id === id); if (!p) return;
+  if (abaAtual !== "mapa") mostrarAba("mapa");
+  if (innerWidth <= 900) $("#map").scrollIntoView({behavior:"smooth"});
+  map.flyTo([p.lat,p.lng], 15, { duration: .8 });
+  map.once("moveend", () => markers[id].openPopup());
+  ativar(id, false);
+}
+
+/* share */
+const toast = msg => { const t=$("#toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2000); };
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-share]"); if (!b) return;
+  const p = PONTOS.find(x => x.id === b.dataset.share);
+  const url = linkPonto(p);
+  const texto = `📸 ${p.nome}: a 045NAFOTO fotografa aqui (${textoHorario(p).toLowerCase()}).\nLocalização: https://maps.google.com/?q=${p.lat},${p.lng}\nMapa completo: ${url}`;
+  if (navigator.share && matchMedia("(pointer:coarse)").matches) {
+    try { await navigator.share({ title: p.nome, text: texto, url }); return; } catch(_) { return; }
+  }
+  $("#sheetTitle").textContent = "Compartilhar " + p.nome;
+  $("#sheetSub").textContent = textoHorario(p);
+  $("#shareWa").href = "https://wa.me/?text=" + encodeURIComponent(texto);
+  $("#shareCopy").onclick = async () => { try { await navigator.clipboard.writeText(url); toast("Link copiado"); } catch(_) { prompt("Copie o link:", url); } };
+  $("#sheet").classList.add("open");
+});
+$("#shareClose").onclick = () => $("#sheet").classList.remove("open");
+$("#sheet").onclick = e => { if (e.target.id === "sheet") $("#sheet").classList.remove("open"); };
+
+$("#wa").href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(CONFIG.mensagemWhats)}`;
+
+/* ===================== outras abas ===================== */
+const MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+// Imagem: link do Google Drive (compartilhado), link direto de imagem, ou nome de arquivo da pasta img/ do GitHub
+function imgUrl(t){
+  t = (t||"").trim(); if (!t) return "";
+  const id = (t.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=|thumbnail\?id=)([\w-]{20,})/) || [])[1];
+  if (id) return "https://drive.google.com/thumbnail?id=" + id + "&sz=w1200";
+  if (/^https?:\/\//i.test(t)) return t;
+  return "img/" + t.replace(/^\/+|^img\//g, "");
+}
+const esc2 = t => (t||"").trim().replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const ehLink = t => /^https?:\/\//i.test((t||"").trim());
+const ativo = t => /^(true|verdadeiro|sim|x|1)$/i.test((t||"").trim());
+let EVENTOS = [], EQUIPE = [], AJUDA = [];
+
+function lerData(t, hoje){
+  const m = (t||"").match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/); if (!m) return null;
+  let ano = m[3] ? +m[3] : hoje.getFullYear(); if (ano < 100) ano += 2000;
+  let d = new Date(ano, +m[2]-1, +m[1]);
+  if (!m[3] && d < hoje) d = new Date(ano+1, +m[2]-1, +m[1]);
+  return d;
+}
+function porCabecalho(tab){
+  const [cab, ...linhas] = tab; if (!cab) return [];
+  const chaves = cab.map(h => semAcento(h));
+  return linhas.map(l => { const o = {}; chaves.forEach((k,i) => o[k] = (l[i]||"").trim()); return o; });
+}
+const campo = (o, ...nomes) => { for (const n of nomes){ const k = Object.keys(o).find(k => k.startsWith(n)); if (k && o[k]) return o[k]; } return ""; };
+
+async function carregarExtras(){
+  const hoje = agoraBR().date;
+  const [ev, eq, aj] = await Promise.all(["Eventos","Equipe","Ajuda"].map(a => lerAba(a).catch(() => [])));
+  EVENTOS = porCabecalho(ev).filter(o => campo(o,"evento") && ativo(campo(o,"ativo"))).map(o => ({
+    nome: esc2(campo(o,"evento")), data: lerData(campo(o,"data"), hoje), ini: lerHora(campo(o,"inicio")), fim: lerHora(campo(o,"fim")),
+    local: esc2(campo(o,"local")), cidade: esc2(campo(o,"cidade")), cat: esc2(campo(o,"categoria")), desc: esc2(campo(o,"descri")),
+    link: ehLink(campo(o,"link")) ? esc2(campo(o,"link")) : "", img: esc2(imgUrl(campo(o,"imagem")))
+  })).filter(e => e.data && e.data >= hoje).sort((a,b) => a.data - b.data || (a.ini||"").localeCompare(b.ini||""));
+  EQUIPE = porCabecalho(eq).filter(o => campo(o,"nome") && ativo(campo(o,"ativo"))).map(o => {
+    const ig = campo(o,"instagram");
+    const user = ig.replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/^@/,"").replace(/[/?].*$/,"");
+    return { nome: esc2(campo(o,"nome")), funcao: esc2(campo(o,"funcao")), sobre: esc2(campo(o,"sobre")), foto: esc2(imgUrl(campo(o,"foto"))),
+             ig: user ? { user: esc2(user), url: "https://instagram.com/" + encodeURIComponent(user) } : null };
+  });
+  AJUDA = porCabecalho(aj).filter(o => campo(o,"titulo")).map(o => ({ tipo: semAcento(campo(o,"tipo")), titulo: esc2(campo(o,"titulo")), texto: esc2(campo(o,"texto")) }));
+}
+
+const ddmm = d => `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}`;
+const faixa = (i,f) => i ? hora(i) + (f ? " às " + hora(f) : "") : "";
+const mapsBusca = q => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+const waLink = txt => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(txt)}`;
+
+function desenharEventos(){
+  const el = $("#eventos");
+  if (!EVENTOS.length){ el.outerHTML = `<div id="eventos" class="empty">Nenhum evento marcado por enquanto.<br><a class="btn green" href="${waLink("Olá! Quero saber dos próximos eventos da 045NAFOTO.")}" target="_blank" rel="noopener">Perguntar no WhatsApp</a></div>`; return; }
+  el.innerHTML = EVENTOS.map(e => {
+    const onde = [e.local, e.cidade].filter(Boolean).join(", ");
+    return `<article class="ev"><div class="cover">${e.img?`<img src="${e.img}" alt="" loading="lazy">`:""}
+      <div class="datebox"><b>${String(e.data.getDate()).padStart(2,"0")}</b><span>${MESES[e.data.getMonth()]}</span></div>${e.cat?`<span class="cat">${e.cat}</span>`:""}</div>
+      <div class="body"><h3>${e.nome}</h3><div class="meta">
+        <span>${ico.clock} ${DIAS[e.data.getDay()]}, ${ddmm(e.data)}${e.ini?` · ${faixa(e.ini,e.fim)}`:""}</span>${onde?`<span>📍 ${onde}</span>`:""}</div>
+        ${e.desc?`<p class="desc">${e.desc}</p>`:""}
+        <div class="actions">${e.link?`<a class="btn primary" style="background:var(--navy);color:#fff;border-color:var(--navy)" href="${e.link}" target="_blank" rel="noopener">Ver evento →</a>`:""}
+        ${onde?`<a class="btn" href="${mapsBusca(onde)}" target="_blank" rel="noopener">${ico.nav} Como chegar</a>`:""}</div></div></article>`;
+  }).join("");
+}
+
+// Pontos fixos: de hoje até o próximo domingo. Eventos: todos os futuros.
+function diasAgenda(){
+  const n = agoraBR(), dias = [], ate = n.wd === 0 ? 7 : 7 - n.wd;
+  for (let k = 0; k <= ate; k++){ const d = new Date(n.date); d.setDate(d.getDate()+k); dias.push(d); }
+  const fimPontos = dias[dias.length-1].getTime();
+  for (const e of EVENTOS) if (!dias.some(d => d.getTime() === e.data.getTime())) dias.push(new Date(e.data));
+  return { dias: dias.sort((a,b) => a-b), fimPontos };
+}
+function desenharAgenda(){
+  const { dias, fimPontos } = diasAgenda();
+  const agora = agoraBR(), hojeTxt = ddmm(agora.date), minAgora = agora.min;
+  const html = dias.map(d => {
+    const wd = d.getDay(), ehHoje = ddmm(d) === hojeTxt;
+    const itens = [
+      ...(d.getTime() <= fimPontos ? PONTOS : []).filter(p => p.horario.dias.includes(wd) && !(ehHoje && minAgora >= toMin(p.horario.fim))).map(p => ({ ini: p.horario.inicio, fim: p.horario.fim, tipo: "ponto", p })),
+      ...EVENTOS.filter(e => e.data.getTime() === d.getTime()).map(e => ({ ini: e.ini || "", fim: e.fim, tipo: "evento", e }))
+    ].sort((a,b) => (a.ini||"99").localeCompare(b.ini||"99"));
+    const lista = itens.length ? itens.map(i => {
+      const tempo = `<div class="time">${i.ini?hora(i.ini):"—"}${i.fim?`<small>até ${hora(i.fim)}</small>`:""}</div>`;
+      if (i.tipo === "ponto"){
+        const p = i.p, cor = GRUPOS[p.grupo].cor;
+        return `<div class="slot">${tempo}<div class="info"><h3>${p.nome} <span class="tag ponto" style="background:${cor}22;color:#0f172a">${GRUPOS[p.grupo].nome}</span></h3>
+          <p class="desc">${p.descricao}</p><div class="actions"><button class="btn" data-vermapa="${p.id}">${ico.cam} Ver no mapa</button>
+          <a class="btn" href="${rota(p)}" target="_blank" rel="noopener">${ico.nav} Como chegar</a></div></div></div>`;
+      }
+      const e = i.e, onde = [e.local, e.cidade].filter(Boolean).join(", ");
+      return `<div class="slot">${tempo}<div class="info"><h3>${e.nome} <span class="tag">Evento${e.cat?` · ${e.cat}`:""}</span></h3>
+        ${onde?`<p class="desc">📍 ${onde}</p>`:""}<div class="actions">${e.link?`<a class="btn" href="${e.link}" target="_blank" rel="noopener">Ver evento →</a>`:""}
+        ${onde?`<a class="btn" href="${mapsBusca(onde)}" target="_blank" rel="noopener">${ico.nav} Como chegar</a>`:""}</div></div></div>`;
+    }).join("") : "";
+    if (!lista) return "";
+    return `<div class="day"><h2>${DIAS_PL[wd].slice(0,-1)}, ${ddmm(d)}${ddmm(d)===hojeTxt?" <small>hoje</small>":""}</h2>${lista}</div>`;
+  }).join("");
+  $("#agenda").innerHTML = html || `<div class="empty">Nada marcado por enquanto.</div>`;
+}
+
+function desenharEquipe(){
+  const el = $("#equipe");
+  if (!EQUIPE.length){ el.innerHTML = `<div class="empty">Em breve.</div>`; return; }
+  el.innerHTML = EQUIPE.map(m => {
+    const ini = m.nome.replace(/\(.*?\)/g,"").trim().split(/\s+/).map(x => x[0]).slice(0,2).join("").toUpperCase();
+    return `<div class="person"><div class="avatar">${m.foto?`<img src="${m.foto}" alt="">`:ini}</div><h3>${m.nome}</h3>
+      ${m.funcao?`<div class="role">${m.funcao}</div>`:""}${m.sobre?`<p class="desc">${m.sobre}</p>`:""}
+      ${m.ig?`<div class="actions"><a class="btn primary" style="background:var(--navy);color:#fff;border-color:var(--navy)" href="${m.ig.url}" target="_blank" rel="noopener">Instagram @${m.ig.user}</a></div>`:""}</div>`;
+  }).join("");
+}
+
+function desenharAjuda(){
+  const passos = AJUDA.filter(a => a.tipo.startsWith("passo")), perguntas = AJUDA.filter(a => a.tipo.startsWith("pergunta"));
+  $("#ajuda").innerHTML =
+    (passos.length ? `<ol class="steps">${passos.map(a => `<li><h3>${a.titulo}</h3><p class="desc">${a.texto}</p></li>`).join("")}</ol>` : "") +
+    (perguntas.length ? `<div class="faq"><h2>Dúvidas frequentes</h2>${perguntas.map(a => `<details><summary>${a.titulo}</summary><p>${a.texto}</p></details>`).join("")}</div>` : "") +
+    `<div class="help-cta"><h2>Pronto para ver suas fotos?</h2><div class="actions" style="margin:0">
+      <a class="btn" href="${CONFIG.site}" target="_blank" rel="noopener">Ir para o site →</a>
+      <a class="btn green" href="${waLink("Olá! Preciso de ajuda para comprar minhas fotos.")}" target="_blank" rel="noopener">Ajuda no WhatsApp</a></div></div>`;
+}
+
+/* ===================== abas ===================== */
+const HEROS = {
+  mapa:    ["Pontos fixos de fotografia", "Onde a 045 fotografa", "Passe por um destes pontos nos dias e horários indicados e depois encontre suas fotos no site, até pela selfie."],
+  agenda:  ["Agenda", "Agenda 045", "Onde a gente vai estar fotografando: os pontos fixos até domingo e todos os próximos eventos."],
+  eventos: ["Agenda", "Próximos eventos", "Eventos que a 045NAFOTO vai cobrir. Passou por lá? Suas fotos ficam no site."],
+  equipe:  ["Quem fotografa", "Nossa equipe", "Os fotógrafos por trás das suas fotos."],
+  ajuda:   ["Ajuda", "Como comprar suas fotos", "Do álbum ao download, passo a passo."]
+};
+let abaAtual = "mapa";
+function mostrarAba(nome){
+  if (!Object.prototype.hasOwnProperty.call(HEROS, nome)) nome = "mapa";
+  abaAtual = nome;
+  document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== "tab-" + nome);
+  document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === nome));
+  const [e,t,x] = HEROS[nome]; $("#heroEyebrow").textContent = e; $("#heroTitle").textContent = t; $("#heroText").textContent = x;
+  if (location.hash.slice(1) !== nome) history.replaceState(null, "", nome === "mapa" ? location.pathname + location.search.replace(/[?&]ponto=[^&]*/,"") : "#" + nome);
+  if (nome === "mapa") setTimeout(() => map.invalidateSize(), 50);
+  const bt = document.querySelector(`[data-tab="${nome}"]`), bar = bt.parentElement;
+  bar.scrollTo({ left: bt.offsetLeft - (bar.clientWidth - bt.offsetWidth) / 2, behavior: "smooth" });
+}
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { mostrarAba(b.dataset.tab); scrollTo({ top: 0, behavior: "smooth" }); });
+window.addEventListener("hashchange", () => mostrarAba(location.hash.slice(1) || "mapa"));
+document.addEventListener("click", e => { const b = e.target.closest("[data-vermapa]"); if (b) abrir(b.dataset.vermapa); });
+
+/* ===================== início ===================== */
+$("#list").innerHTML = '<p class="desc">Carregando pontos…</p>';
+["agenda","eventos","equipe","ajuda"].forEach(id => $("#"+id).innerHTML = '<p class="desc">Carregando…</p>');
+map.setView([-25.29,-54.06], 11);
+mostrarAba(location.hash.slice(1) || "mapa");
+Promise.all([
+  carregarPontos().then(() => { $("#list").innerHTML = ""; desenhar(); })
+    .catch(() => { $("#list").innerHTML = '<p class="desc">Não foi possível carregar os pontos agora. Tente de novo em instantes ou chame no WhatsApp.</p>'; }),
+  carregarExtras()
+]).then(() => {
+  desenharAgenda(); desenharEventos(); desenharEquipe(); desenharAjuda();
+  const q = new URLSearchParams(location.search).get("ponto");
+  if (q) setTimeout(() => abrir(q), 400);
+});
+</script>
+</body>
+</html>
