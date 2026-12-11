@@ -11,7 +11,7 @@
 <meta property="og:image" content="https://lbelitzki.github.io/045NAFOTO/img/logo.png">
 <meta property="og:title" content="Onde a 045NAFOTO fotografa">
 <meta property="og:description" content="Pontos fixos, dias e horários. Passou por lá? Suas fotos estão no 045nafoto.com.br">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src https://docs.google.com https://*.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src https://docs.google.com https://*.googleusercontent.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -321,6 +321,7 @@ const CONFIG = {
   abaPontos: "Pontos",
   abaGrupos: "Grupos",
   cores: ["#1d6fd1","#0ea5e9","#1e3a8a","#38bdf8","#2563eb","#0369a1","#60a5fa"],
+  analytics: "G-89ZF0WVMVH",   // código do Google Analytics (G-XXXXXXXXXX); vazio = sem estatística
   horario: { dias: [0], inicio: "08:00", fim: "11:00" }   // usado quando a planilha deixa dias/horário em branco
 };
 let GRUPOS = {}, PONTOS = [];
@@ -769,6 +770,8 @@ const HEROS = {
 let abaAtual = "mapa";
 function mostrarAba(nome){
   if (!Object.prototype.hasOwnProperty.call(HEROS, nome)) nome = "mapa";
+  if (abaAtual !== nome || !mostrarAba.ja) medir("abrir_aba", { aba: nome });
+  mostrarAba.ja = true;
   abaAtual = nome;
   document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== "tab-" + nome);
   document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === nome));
@@ -781,6 +784,25 @@ function mostrarAba(nome){
 document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { mostrarAba(b.dataset.tab); scrollTo({ top: 0, behavior: "smooth" }); });
 window.addEventListener("hashchange", () => mostrarAba(location.hash.slice(1) || "mapa"));
 document.addEventListener("click", e => { const b = e.target.closest("[data-vermapa]"); if (b) abrir(b.dataset.vermapa); });
+
+/* ===================== estatística (Google Analytics) ===================== */
+function medir(evento, dados){ if (window.gtag) gtag("event", evento, dados || {}); }
+if (/^G-[A-Z0-9]+$/.test(CONFIG.analytics)){
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ dataLayer.push(arguments); };
+  gtag("js", new Date());
+  gtag("config", CONFIG.analytics);
+  const s = document.createElement("script");
+  s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + CONFIG.analytics;
+  document.head.appendChild(s);
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[href]"); if (!a) return;
+  const h = a.href;
+  if (/wa\.me\//.test(h)) medir("clique_whatsapp", { aba: abaAtual, texto: a.textContent.trim().slice(0,60) });
+  else if (/instagram\.com/.test(h)) medir("clique_instagram", { aba: abaAtual, link: h.slice(0,100) });
+  else if (/^https?:/.test(h) && !h.startsWith(location.origin)) medir("clique_link", { aba: abaAtual, link: h.slice(0,100) });
+}, true);
 
 /* ===================== início ===================== */
 $("#list").innerHTML = '<p class="desc">Carregando pontos…</p>';
