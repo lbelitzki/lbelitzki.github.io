@@ -11,7 +11,7 @@
 <meta property="og:image" content="https://lbelitzki.github.io/045NAFOTO/img/logo.png">
 <meta property="og:title" content="Onde a 045NAFOTO fotografa">
 <meta property="og:description" content="Pontos fixos, dias e horários. Passou por lá? Suas fotos estão no 045nafoto.com.br">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src https://docs.google.com https://*.googleusercontent.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src https://docs.google.com https://*.googleusercontent.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.facebook.com https://connect.facebook.net; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -288,7 +288,8 @@
     </div>
   </div>
   <div class="copy">© <span id="ano">2026</span> 045NAFOTO · Medianeira – PR. Todos os direitos reservados.<br>
-  As fotos e imagens deste site pertencem à 045NAFOTO e aos seus fotógrafos. É proibido copiar, reproduzir ou usar sem autorização (Lei nº 9.610/98).</div>
+  As fotos e imagens deste site pertencem à 045NAFOTO e aos seus fotógrafos. É proibido copiar, reproduzir ou usar sem autorização (Lei nº 9.610/98).<br>
+  Usamos ferramentas do Google e da Meta para contar visitas e medir anúncios.</div>
 </footer>
 
 <a class="wa" id="wa" target="_blank" rel="noopener">
@@ -322,6 +323,7 @@ const CONFIG = {
   abaGrupos: "Grupos",
   cores: ["#1d6fd1","#0ea5e9","#1e3a8a","#38bdf8","#2563eb","#0369a1","#60a5fa"],
   analytics: "G-89ZF0WVMVH",   // código do Google Analytics (G-XXXXXXXXXX); vazio = sem estatística
+  metaPixel: "1744626727374606",   // Pixel da Meta; vazio = desligado
   horario: { dias: [0], inicio: "08:00", fim: "11:00" }   // usado quando a planilha deixa dias/horário em branco
 };
 let GRUPOS = {}, PONTOS = [];
@@ -786,7 +788,22 @@ window.addEventListener("hashchange", () => mostrarAba(location.hash.slice(1) ||
 document.addEventListener("click", e => { const b = e.target.closest("[data-vermapa]"); if (b) abrir(b.dataset.vermapa); });
 
 /* ===================== estatística (Google Analytics) ===================== */
-function medir(evento, dados){ if (window.gtag) gtag("event", evento, dados || {}); }
+function medir(evento, dados){
+  if (window.gtag) gtag("event", evento, dados || {});
+  if (window.fbq){
+    if (evento === "clique_whatsapp") fbq("track", "Contact");
+    else fbq("trackCustom", evento, dados || {});
+  }
+}
+if (/^\d{10,20}$/.test(CONFIG.metaPixel)){
+  const f = window.fbq = function(){ f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); };
+  window._fbq = f; f.push = f; f.loaded = true; f.version = "2.0"; f.queue = [];
+  const s = document.createElement("script");
+  s.async = true; s.src = "https://connect.facebook.net/en_US/fbevents.js";
+  document.head.appendChild(s);
+  fbq("init", CONFIG.metaPixel);
+  fbq("track", "PageView");
+}
 if (/^G-[A-Z0-9]+$/.test(CONFIG.analytics)){
   window.dataLayer = window.dataLayer || [];
   window.gtag = function(){ dataLayer.push(arguments); };
