@@ -171,6 +171,54 @@
   .help-cta .btn{font-size:14px;padding:10px 16px}
   .btn.green{background:var(--green);border-color:var(--green);color:#fff}
 
+  /* portfólio */
+  .pf-sec{margin:0 0 30px}
+  .pf-sec h2{font:700 26px "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--navy);margin:0 0 4px;letter-spacing:.3px}
+  .pf-sec .eyebrow2{font:700 12px Inter,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);margin:0 0 4px}
+  .pf-sec>p.lead{margin:0 0 14px;color:var(--muted);font-size:15px;line-height:1.55;max-width:820px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:30px}
+  .stat{background:var(--navy);color:#fff;border-radius:var(--radius);padding:16px 18px}
+  .stat b{display:block;font:700 40px "Barlow Condensed",sans-serif;line-height:1;color:#fff}
+  .stat span{font-size:13px;color:#bfe7f6}
+  .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .gal img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:14px;display:block;background:#e2e8f0}
+  .itaipu{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px;align-items:stretch}
+  .itaipu img{width:100%;height:100%;min-height:260px;object-fit:cover;border-radius:var(--radius);display:block}
+  .marcos{display:flex;flex-direction:column;gap:12px}
+  .marco{border-left:4px solid var(--cyan);background:#fff;border-radius:0 12px 12px 0;padding:10px 14px}
+  .marco h3{margin:0;font:700 19px "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--navy)}
+  .marco p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+  .cartazes{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .cartazes figure{margin:0}
+  .cartazes img{width:100%;aspect-ratio:376/506;object-fit:cover;border-radius:12px;display:block;box-shadow:0 6px 18px rgba(15,23,42,.15)}
+  .cartazes figcaption{font-size:13px;color:var(--navy-3);font-weight:600;margin-top:8px;line-height:1.4}
+  .cidades{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px 28px}
+  .cid{display:grid;grid-template-columns:170px 1fr 26px;align-items:center;gap:10px;font-size:14px}
+  .cid i{display:block;height:10px;border-radius:999px;background:linear-gradient(90deg,var(--navy-3),var(--cyan))}
+  .cid b{text-align:right;color:var(--navy)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:600 13px Inter,sans-serif;color:var(--navy-3);cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  .pf-lista{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .pf-ev{display:grid;grid-template-columns:92px 1fr auto;gap:12px;align-items:center;padding:11px 16px;border-top:1px solid var(--line)}
+  .pf-ev:first-child{border-top:0}
+  .pf-ev time{font:700 18px "Barlow Condensed",sans-serif;color:var(--navy)}
+  .pf-ev h3{margin:0;font-size:14.5px}
+  .pf-ev p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+  .pf-ev .tag{white-space:nowrap}
+  .org{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .org div{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .org div b{display:block;font:700 15px Inter,sans-serif;color:var(--navy);margin-bottom:4px}
+  .org div span{font-size:13px;color:var(--muted);line-height:1.45}
+  .org .n{display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--cyan);color:#fff;align-items:center;justify-content:center;font:700 16px "Barlow Condensed",sans-serif;margin-bottom:8px}
+  @media (max-width:900px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .itaipu{grid-template-columns:1fr 1fr}.itaipu .marcos{grid-column:1/-1}
+    .cartazes{grid-template-columns:repeat(2,1fr)}
+    .cidades{grid-template-columns:1fr}.cid{grid-template-columns:150px 1fr 26px}
+    .gal{grid-template-columns:repeat(2,1fr)}
+    .pf-ev{grid-template-columns:70px 1fr}.pf-ev .tag{display:none}
+  }
 
   @media (max-width:900px){
     main{grid-template-columns:1fr;padding:14px;gap:14px}
@@ -210,6 +258,7 @@
     <button role="tab" data-tab="mapa">Mapa dos pontos</button>
     <button role="tab" data-tab="agenda">Agenda 045</button>
     <button role="tab" data-tab="eventos">Próximos eventos</button>
+    <button role="tab" data-tab="portfolio">Portfólio de eventos</button>
     <button role="tab" data-tab="equipe">Nossa equipe</button>
     <button role="tab" data-tab="ajuda">Como comprar</button>
   </div>
@@ -222,6 +271,7 @@
 
 <section class="tab page" id="tab-agenda" role="tabpanel" hidden><div id="agenda"></div></section>
 <section class="tab page" id="tab-eventos" role="tabpanel" hidden><div id="eventos" class="grid"></div></section>
+<section class="tab page" id="tab-portfolio" role="tabpanel" hidden><div id="portfolio"></div></section>
 <section class="tab page" id="tab-equipe" role="tabpanel" hidden><div id="equipe" class="grid team"></div></section>
 <section class="tab page" id="tab-ajuda" role="tabpanel" hidden><div id="ajuda"></div></section>
 
@@ -507,7 +557,7 @@ function imgUrl(t){
 const esc2 = t => (t||"").trim().replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const ehLink = t => /^https?:\/\//i.test((t||"").trim());
 const ativo = t => /^(true|verdadeiro|sim|x|1)$/i.test((t||"").trim());
-let EVENTOS = [], EQUIPE = [], AJUDA = [];
+let EVENTOS = [], EQUIPE = [], AJUDA = [], PORTFOLIO = [];
 
 function lerData(t, hoje){
   const m = (t||"").match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/); if (!m) return null;
@@ -525,7 +575,11 @@ const campo = (o, ...nomes) => { for (const n of nomes){ const k = Object.keys(o
 
 async function carregarExtras(){
   const hoje = agoraBR().date;
-  const [ev, eq, aj] = await Promise.all(["Eventos","Equipe","Ajuda"].map(a => lerAba(a).catch(() => [])));
+  const [ev, eq, aj, pf] = await Promise.all(["Eventos","Equipe","Ajuda","Portfolio"].map(a => lerAba(a).catch(() => [])));
+  PORTFOLIO = porCabecalho(pf).filter(o => campo(o,"evento") && ativo(campo(o,"ativo"))).map(o => ({
+    nome: esc2(campo(o,"evento")), data: lerData(campo(o,"data"), hoje), org: esc2(campo(o,"organizador")),
+    cidade: esc2(campo(o,"cidade")), cat: esc2(campo(o,"categoria"))
+  })).filter(e => e.data).sort((a,b) => b.data - a.data);
   EVENTOS = porCabecalho(ev).filter(o => campo(o,"evento") && ativo(campo(o,"ativo"))).map(o => ({
     nome: esc2(campo(o,"evento")), data: lerData(campo(o,"data"), hoje), ini: lerHora(campo(o,"inicio")), fim: lerHora(campo(o,"fim")),
     local: esc2(campo(o,"local")), cidade: esc2(campo(o,"cidade")), cat: esc2(campo(o,"categoria")), desc: esc2(campo(o,"descri")),
@@ -617,11 +671,98 @@ function desenharAjuda(){
       <a class="btn green" href="${waLink("Olá! Preciso de ajuda para comprar minhas fotos.")}" target="_blank" rel="noopener">Ajuda no WhatsApp</a></div></div>`;
 }
 
+
+/* ===================== portfólio de eventos ===================== */
+let filtroPf = "";
+function desenharPortfolio(){
+  const ordem = ["off","moto","carro","pista"], pos = c => { const i = ordem.findIndex(o => semAcento(c).startsWith(o)); return i < 0 ? 9 : i; };
+  const ev = PORTFOLIO, cats = [...new Set(ev.map(e => e.cat).filter(Boolean))].sort((a,b) => pos(a) - pos(b));
+  const porCidade = {}; ev.forEach(e => { if (e.cidade) porCidade[e.cidade] = (porCidade[e.cidade]||0) + 1; });
+  const cidades = Object.entries(porCidade).sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]));
+  const max = cidades.length ? cidades[0][1] : 1;
+  const anos = ev.map(e => e.data.getFullYear()), desde = anos.length ? Math.min(...anos) : 2025;
+  const dt = d => `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getFullYear()).slice(2)}`;
+  const lista = ev.filter(e => !filtroPf || e.cat === filtroPf);
+  const img = f => `img/portfolio/${f}`;
+  $("#portfolio").innerHTML = `
+  <div class="stats">
+    <div class="stat"><b>${ev.length}</b><span>eventos cobertos</span></div>
+    <div class="stat"><b>${cidades.length}</b><span>cidades no Paraná</span></div>
+    <div class="stat"><b>${EQUIPE.length || "—"}</b><span>fotógrafos na equipe</span></div>
+    <div class="stat"><b>${desde}</b><span>cobrindo eventos desde</span></div>
+  </div>
+
+  <section class="pf-sec">
+    <p class="eyebrow2">Quem somos</p><h2>Uma equipe inteira no seu evento</h2>
+    <p class="lead">A 045NAFOTO é uma equipe de fotografia esportiva de Medianeira, no Oeste do Paraná. No dia do evento a gente se espalha: largada, trilha, obstáculos, chegada, pódio e público ficam cobertos ao mesmo tempo. Trilhas, velocross, passeios de motoclubes, encontros de carros antigos e pista, com as fotos à venda no site no mesmo dia.</p>
+  </section>
+
+  <section class="pf-sec">
+    <p class="eyebrow2">Pela nossa lente</p><h2>Fotos que o público quer guardar e postar</h2>
+    <div class="gal">${[1,2,3,4,5,6,7,8,9].map(n => `<img src="${img("foto-"+n+".jpg")}" alt="Foto de evento coberto pela 045NAFOTO" loading="lazy">`).join("")}</div>
+  </section>
+
+  <section class="pf-sec">
+    <p class="eyebrow2">Destaque · Itaipu Binacional</p><h2>Três passeios dentro da Itaipu</h2>
+    <div class="itaipu">
+      <div class="marcos">
+        <p class="desc" style="margin:0 0 4px;font-size:14px">Eventos com público grande, área controlada e logística de verdade: credenciamento, horários rígidos e muitas motos passando ao mesmo tempo.</p>
+        <div class="marco"><h3>7º Itaipu Ride · 2025</h3><p>Motogrupo Felinas da Fronteira · 12/04/2025 · Barreira de Controle da Itaipu</p></div>
+        <div class="marco"><h3>Itaipu Ride · 2026</h3><p>Felinas da Fronteira · 11/04/2026 · Centro de Recepção de Visitantes</p></div>
+        <div class="marco"><h3>1º Passeio Motociclístico da ROCAM</h3><p>14º BPM · 10/10/2026 · saída da Itaipu, com passagem pela barragem</p></div>
+      </div>
+      <img src="${img("itaipu1.jpg")}" alt="Motociclistas passando pela barreira de controle da Itaipu" loading="lazy">
+      <img src="${img("itaipu2.jpg")}" alt="Casal de motociclistas no Itaipu Ride" loading="lazy">
+    </div>
+  </section>
+
+  <section class="pf-sec">
+    <p class="eyebrow2">Parceria com os organizadores</p><h2>Os eventos anunciam a 045NAFOTO</h2>
+    <p class="lead">Os organizadores colocam a nossa presença no cartaz oficial: a cobertura vira um atrativo a mais para o público ir ao evento.</p>
+    <div class="cartazes">
+      <figure><img src="${img("cartaz1.jpg")}" alt="Cartaz Indomáveis Motors" loading="lazy"><figcaption>Indomáveis Motors · Cascavel: “Presença confirmada 045nafoto”</figcaption></figure>
+      <figure><img src="${img("cartaz2.jpg")}" alt="Cartaz Frates Libertatis MC" loading="lazy"><figcaption>Frates Libertatis MC · Foz: “Equipe profissional 045nafoto estará presente”</figcaption></figure>
+      <figure><img src="${img("cartaz3.jpg")}" alt="Cartaz 1º Passeio da ROCAM" loading="lazy"><figcaption>1º Passeio da ROCAM · 14º BPM, saída da Itaipu</figcaption></figure>
+      <figure><img src="${img("cartaz4.jpg")}" alt="Cartaz 4ª Feijoada dos Dragões da Alvorada" loading="lazy"><figcaption>4ª Feijoada dos Dragões da Alvorada · 1º Encontro Internacional</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="pf-sec">
+    <p class="eyebrow2">Onde já atuamos</p><h2>${ev.length} eventos em ${cidades.length} cidades do Oeste do Paraná</h2>
+    <div class="cidades">${cidades.map(([c,n]) => `<div class="cid"><span>${c}</span><i style="width:${Math.max(6, n/max*100)}%"></i><b>${n}</b></div>`).join("")}</div>
+    <p class="desc">Contagem só de eventos (trilhas, velocross, motoclubes, encontros e pista). Não inclui os pontos fixos de domingo na BR-277.</p>
+  </section>
+
+  <section class="pf-sec">
+    <p class="eyebrow2">Eventos cobertos</p><h2>Todos os eventos</h2>
+    <div class="chips"><button class="chip" data-pf="" aria-pressed="${!filtroPf}">Todos · ${ev.length}</button>${cats.map(c => `<button class="chip" data-pf="${c}" aria-pressed="${filtroPf===c}">${c} · ${ev.filter(e => e.cat===c).length}</button>`).join("")}</div>
+    <div class="pf-lista">${lista.map(e => `<div class="pf-ev"><time>${dt(e.data)}</time><div><h3>${e.nome}</h3><p>${[e.org, e.cidade].filter(Boolean).join(" · ")}</p></div><span class="tag">${e.cat}</span></div>`).join("") || `<div class="pf-ev"><div></div><div>Nenhum evento nesta categoria.</div></div>`}</div>
+  </section>
+
+  <section class="pf-sec">
+    <p class="eyebrow2">Para o organizador</p><h2>Como funciona a cobertura</h2>
+    <div class="org">
+      <div><span class="n">1</span><b>Você conta o evento</b><span>Tipo, data, local, percurso e tamanho do público.</span></div>
+      <div><span class="n">2</span><b>Montamos a equipe</b><span>Definimos quantos fotógrafos e onde cada um fica.</span></div>
+      <div><span class="n">3</span><b>Cobertura no dia</b><span>A equipe chega antes e fica até o fim.</span></div>
+      <div><span class="n">4</span><b>Fotos no mesmo dia</b><span>Álbum do evento no site. O participante acha as fotos dele com uma selfie.</span></div>
+      <div><b>Fotos para divulgar</b><span>Cedemos fotos panorâmicas e do clima do evento para você divulgar as próximas edições.</span></div>
+      <div><b>Seu evento em destaque</b><span>Álbum com o nome do evento, posts e stories no @045nafoto e marcação do organizador.</span></div>
+    </div>
+  </section>
+
+  <div class="help-cta"><h2>Vai ter evento? Chama a 045NAFOTO</h2><div class="actions" style="margin:0">
+    <a class="btn green" href="${waLink("Olá! Vi o portfólio da 045NAFOTO e quero falar sobre a cobertura de um evento.")}" target="_blank" rel="noopener">Falar no WhatsApp</a>
+    <a class="btn" href="https://instagram.com/045nafoto" target="_blank" rel="noopener">Instagram @045nafoto</a></div></div>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-pf]"); if (!b) return; filtroPf = b.dataset.pf; desenharPortfolio(); });
+
 /* ===================== abas ===================== */
 const HEROS = {
   mapa:    ["Pontos fixos de fotografia", "Onde a 045 fotografa", "Passe por um destes pontos nos dias e horários indicados e depois encontre suas fotos no site, até pela selfie."],
   agenda:  ["Agenda", "Agenda 045", "Onde a gente vai estar fotografando: os pontos fixos até domingo e todos os próximos eventos."],
   eventos: ["Agenda", "Próximos eventos", "Eventos que a 045NAFOTO vai cobrir. Passou por lá? Suas fotos ficam no site."],
+  portfolio: ["Portfólio · 2025–2026", "Portfólio de eventos", "Trilhas, velocross, motoclubes, carros antigos e pista: os eventos que a 045NAFOTO já cobriu no Oeste do Paraná."],
   equipe:  ["Quem fotografa", "Nossa equipe", "Os fotógrafos por trás das suas fotos."],
   ajuda:   ["Ajuda", "Como comprar suas fotos", "Do álbum ao download, passo a passo."]
 };
@@ -643,7 +784,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-verm
 
 /* ===================== início ===================== */
 $("#list").innerHTML = '<p class="desc">Carregando pontos…</p>';
-["agenda","eventos","equipe","ajuda"].forEach(id => $("#"+id).innerHTML = '<p class="desc">Carregando…</p>');
+["agenda","eventos","portfolio","equipe","ajuda"].forEach(id => $("#"+id).innerHTML = '<p class="desc">Carregando…</p>');
 map.setView([-25.29,-54.06], 11);
 mostrarAba(location.hash.slice(1) || "mapa");
 Promise.all([
@@ -651,7 +792,7 @@ Promise.all([
     .catch(() => { $("#list").innerHTML = '<p class="desc">Não foi possível carregar os pontos agora. Tente de novo em instantes ou chame no WhatsApp.</p>'; }),
   carregarExtras()
 ]).then(() => {
-  desenharAgenda(); desenharEventos(); desenharEquipe(); desenharAjuda();
+  desenharAgenda(); desenharEventos(); desenharPortfolio(); desenharEquipe(); desenharAjuda();
   const q = new URLSearchParams(location.search).get("ponto");
   if (q) setTimeout(() => abrir(q), 400);
 });
