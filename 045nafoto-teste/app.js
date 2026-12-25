@@ -13,7 +13,7 @@ const CONFIG = {
   regiao: "na BR-277",
   horario: { dias: [0], inicio: "08:00", fim: "11:00" }   // usado quando a planilha deixa dias/horário em branco
 };
-let GRUPOS = {}, PONTOS = [], ALBUNS = [];
+let GRUPOS = {}, PONTOS = [], ALBUNS = [], falhou = false;
 
 // Segurança: só aceita link de álbum da própria loja. Se alguém trocar o link na planilha, o botão some.
 function linkDaLoja(u){ try { const x = new URL(u); return x.protocol === "https:" && /(^|\.)(045nafoto\.com\.br|banlek\.com)$/.test(x.hostname); } catch { return false; } }
@@ -47,20 +47,24 @@ function lerCoord(t){
   return m ? [parseFloat(m[1]), parseFloat(m[2])] : null;
 }
 
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+const guardado = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+// O Google recusa quando chegam leituras demais ao mesmo tempo. Espera um pouco e tenta de novo; se não der, usa a última cópia guardada no aparelho.
 async function lerAba(aba){
-  const url = `https://docs.google.com/spreadsheets/d/${CONFIG.planilha}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(aba)}&t=${Date.now()}`;
-  const chave = "045-" + aba;
-  try {
-    const r = await fetch(url, { cache: "no-store" });
-    if (!r.ok) throw new Error(r.status);
-    const txt = await r.text();
-    localStorage.setItem(chave, txt);
-    return lerCSV(txt);
-  } catch (e) {
-    const txt = localStorage.getItem(chave);
-    if (!txt) throw e;
-    return lerCSV(txt);
+  const chave = "045-" + aba, copia = guardado(chave);
+  for (let n = 0; n < (copia ? 2 : 4); n++){
+    if (n) await espera(500 * n * n + Math.random() * 600);
+    try {
+      const r = await fetch(`https://docs.google.com/spreadsheets/d/${CONFIG.planilha}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(aba)}&t=${Date.now()}`, { cache: "no-store" });
+      if (!r.ok) continue;
+      const txt = await r.text();
+      guardar(chave, txt);
+      return lerCSV(txt);
+    } catch (_) {}
   }
+  if (!copia) throw new Error("Sem dados: " + aba);
+  return lerCSV(copia);
 }
 
 async function carregarPontos(){
@@ -267,6 +271,9 @@ function desenharInicio(){
   $("#capa").innerHTML = `${modo === "vivo" ? '<span class="vivo">Fotografando agora</span>' : ""}<h1>${h}</h1><p>${t}</p><div class="acoes">${b}</div>`;
   $("#ini-pontos").innerHTML = px ? `<div class="cartao"><div class="cab"><div><h2>${cap(DIAS[px.d.getDay()])}, ${ddmm(px.d)}</h2><p>${hora(px.ini)} às ${hora(px.fim)} · ${px.ps.length} ponto${px.ps.length > 1 ? "s" : ""}</p></div>${btMapa("", "Mapa")}</div>${linhaPontos(px.ps)}</div>` : "";
   $("#ini-album").innerHTML = al && modo !== "album" ? faixaAlbum(al) : "";
+  desenharIniEvento();
+}
+function desenharIniEvento(){
   const ev = eventosJuntos();
   $("#ini-evento").innerHTML = ev.length ? `<div class="cab"><h2>Próximo evento</h2><a class="bt" href="#eventos" data-ir="eventos">Ver todos</a></div>${cartaoEvento(ev[0])}` : "";
 }
@@ -332,7 +339,7 @@ function separarPinos(){   // dois pontos muito perto: um pino inclina para cada
   }));
 }
 async function abrirMapa(){
-  await Promise.all([dados, carregarLeaflet()]);
+  await Promise.all([prontos, carregarLeaflet()]);
   if (!mapa){
     mapa = L.map("map", { scrollWheelZoom: false, zoomSnap: .5 });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
@@ -368,7 +375,7 @@ function desenharLista(){
     return `<article class="cartao pt" id="pt-${p.id}"><div class="t"><span class="ft">${mini(p, 400)}<i class="num">${p.n}</i></span><div><h3>${p.nome}</h3><span class="h">${textoHorario(p)}</span><p>${p.descricao}</p></div></div>
       <div class="acoes"><a class="bt navy" href="${rota(p)}" ${ext}>${ic.rota}Como chegar</a><a class="bt" href="${waze(p)}" ${ext}>Waze</a><button type="button" class="bt so" data-share="${p.id}" aria-label="Compartilhar ${p.nome}">${ic.partilha}</button></div>
       ${a && !um ? `<div class="acoes"><a class="bt" href="${a.url}" ${ext}>${ic.camera}Ver fotos de ${a.data}</a></div>` : ""}</article>`;
-  }).join("") + (al && um ? faixaAlbum(al) : "") || '<div class="cartao vazio">Nenhum ponto ativo no momento. Chame no WhatsApp para saber onde estaremos.</div>';
+  }).join("") + (al && um ? faixaAlbum(al) : "") || `<div class="cartao vazio">${falhou ? "Os pontos não carregaram agora. Atualize a página" : "Nenhum ponto ativo no momento. Chame no WhatsApp para saber onde estaremos"}.</div>`;
 }
 
 /* ---------- equipe e ajuda ---------- */
@@ -376,6 +383,7 @@ function desenharEquipe(){
   const rosto = m => m.foto ? `<img class="rosto" src="${foto(m.foto, 320)}" alt="${m.nome}" loading="lazy">` : `<span class="rosto">${m.nome.split(/\s+/).map(x => x[0]).slice(0,2).join("")}</span>`;
   const ig = m => m.ig ? `<a class="arroba" href="${m.ig.url}" ${ext}>@${m.ig.user}</a>` : "";
   const com = EQUIPE.filter(m => m.sobre), sem = EQUIPE.filter(m => !m.sobre);
+  if (!EQUIPE.length){ $("#equipe").innerHTML = '<div class="cartao vazio">A equipe não carregou agora. Atualize a página.</div>'; return; }
   $("#equipe").innerHTML = `<div class="lideres">${com.map(m => `<article class="cartao lider">${rosto(m)}<div><h3>${m.nome}</h3><span class="papel">${m.funcao}</span><p class="menor">${m.sobre}</p>${ig(m)}</div></article>`).join("")}</div>
     <div class="time">${sem.map(m => `<article class="cartao gente">${rosto(m)}<h3>${m.nome}</h3><span class="papel">${m.funcao}</span>${ig(m)}</article>`).join("")}</div>`;
 }
@@ -471,14 +479,25 @@ document.addEventListener("click", e => {
   medir(nome, { aba: abaAtual, link: h.slice(0, 100) });
 }, true);
 
+/* ---------- foto do Drive recusada por excesso de acessos: tenta de novo, no máximo duas vezes ---------- */
+document.addEventListener("error", e => {
+  const i = e.target, n = i.tagName === "IMG" && /^https:\/\/drive\.google\.com\//.test(i.src) ? +(i.dataset.vez || 0) : 9;
+  if (n >= 2) return;
+  i.dataset.vez = n + 1;
+  setTimeout(() => { i.src = i.src.replace(/&vez=\d$/, "") + "&vez=" + (n + 1); }, 1200 * (n + 1) + Math.random() * 600);
+}, true);
+
 /* ---------- começo ---------- */
 document.querySelectorAll("[data-loja]").forEach(a => { a.href = CONFIG.site; a.target = "_blank"; a.rel = "noopener"; });
 document.querySelectorAll("[data-wa]").forEach(a => { a.href = waLink(a.dataset.wa || CONFIG.mensagemWhats); a.target = "_blank"; a.rel = "noopener"; });
 $("#ano").textContent = agoraBR().date.getFullYear();
-const dados = Promise.all([carregarPontos().catch(() => {}), carregarExtras()]).then(() => {
+const prontos = carregarPontos().catch(() => { falhou = true; }).then(() => {   // os pontos e o álbum aparecem sem esperar o resto
   PONTOS.forEach((p, k) => p.n = k + 1);
-  desenharInicio(); desenharLista(); desenharAgenda(); desenharEventos(); desenharPortfolio(); desenharEquipe(); desenharAjuda();
+  desenharInicio(); desenharLista(); desenharAgenda();
+});
+const dados = Promise.all([prontos, carregarExtras()]).then(() => {
+  desenharIniEvento(); desenharAgenda(); desenharEventos(); desenharPortfolio(); desenharEquipe(); desenharAjuda();
 });
 mostrar(location.hash.slice(1) || "inicio");
 const pedido = new URLSearchParams(location.search).get("ponto");
-if (pedido) dados.then(() => abrirPonto(pedido));
+if (pedido) prontos.then(() => abrirPonto(pedido));
