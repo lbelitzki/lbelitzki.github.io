@@ -357,20 +357,24 @@ function lerCoord(t){
   return m ? [parseFloat(m[1]), parseFloat(m[2])] : null;
 }
 
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+const guardado = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+// O Google recusa quando chegam leituras demais ao mesmo tempo. Espera um pouco e tenta de novo; se não der, usa a última cópia guardada no aparelho.
 async function lerAba(aba){
-  const url = `https://docs.google.com/spreadsheets/d/${CONFIG.planilha}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(aba)}&t=${Date.now()}`;
-  const chave = "045-" + aba;
-  try {
-    const r = await fetch(url, { cache: "no-store" });
-    if (!r.ok) throw new Error(r.status);
-    const txt = await r.text();
-    localStorage.setItem(chave, txt);
-    return lerCSV(txt);
-  } catch (e) {
-    const txt = localStorage.getItem(chave);
-    if (!txt) throw e;
-    return lerCSV(txt);
+  const chave = "045-" + aba, copia = guardado(chave);
+  for (let n = 0; n < (copia ? 2 : 4); n++){
+    if (n) await espera(500 * n * n + Math.random() * 600);
+    try {
+      const r = await fetch(`https://docs.google.com/spreadsheets/d/${CONFIG.planilha}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(aba)}&t=${Date.now()}`, { cache: "no-store" });
+      if (!r.ok) continue;
+      const txt = await r.text();
+      guardar(chave, txt);
+      return lerCSV(txt);
+    } catch (_) {}
   }
+  if (!copia) throw new Error("Sem dados: " + aba);
+  return lerCSV(copia);
 }
 
 async function carregarPontos(){
