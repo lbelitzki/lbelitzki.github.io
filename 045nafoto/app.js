@@ -67,6 +67,21 @@ async function lerAba(aba){
   return lerCSV(copia);
 }
 
+// Aba "Avisos": dias em que a equipe não vai. A data passa e o aviso some sozinho.
+let CANCELADOS = {};
+const chaveDia = d => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+const canceladoEm = d => CANCELADOS[chaveDia(d)] || null;
+async function carregarAvisos(){
+  const tab = porCabecalho(await lerAba("Avisos").catch(() => []));
+  if (!tab.length || !("nao vamos" in tab[0])) return;   // aba ainda não existe: o Google devolve a primeira aba
+  const hoje = agoraBR().date;
+  for (const o of tab){
+    const d = ativo(o["nao vamos"]) && lerData(campo(o,"data"), hoje); if (!d) continue;
+    const m = semAcento(campo(o,"motivo"));
+    CANCELADOS[chaveDia(d)] = { d, chuva: !m || m.startsWith("chuva"), recesso: m.startsWith("recesso"), recado: esc2(campo(o,"recado")) };
+  }
+}
+
 async function carregarPontos(){
   const [[cab, ...linhas], tabGrupos] = await Promise.all([lerAba(CONFIG.abaPontos), lerAba(CONFIG.abaGrupos).catch(() => [[]])]);
   const esc = t => t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -199,6 +214,7 @@ const waLink = txt => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponen
    ===================================================================== */
 const sv = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ic = {
+  nuvem: sv('<path d="M7 15a4 4 0 0 1-.3-8A5.500 5.500 0 0 1 17.300 8 3.500 3.500 0 0 1 17 15z"/><path d="M8 18l-1 3M12.500 18l-1 3M17 18l-1 3"/>'),
   seta: sv('<path d="M9 5l7 7-7 7"/>'), rota: sv('<path d="M3 11l18-8-8 18-2-8z"/>'),
   partilha: sv('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.800 4M15.4 6.500l-6.800 4"/>'),
   camera: sv('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>'),
@@ -230,8 +246,9 @@ function ultimoAlbum(){
 const albumUnico = () => new Set(Object.values(GRUPOS).map(g => g.ultimoAlbum ? g.ultimoAlbum.url : "")).size === 1;
 function proximoDia(){
   const n = agoraBR();
-  for (let k = 0; k < 8; k++){
+  for (let k = 0; k < 60; k++){
     const d = new Date(n.date); d.setDate(d.getDate() + k);
+    if (canceladoEm(d)) continue;
     const ps = PONTOS.filter(p => p.horario.dias.includes(d.getDay()) && !(k === 0 && n.min >= toMin(p.horario.fim)));
     if (!ps.length) continue;
     const ini = ps.map(p => p.horario.inicio).sort()[0], fim = ps.map(p => p.horario.fim).sort().pop();
@@ -239,13 +256,27 @@ function proximoDia(){
   }
   return null;
 }
+function proximoCancelado(px){   // só interessa o cancelamento da semana e antes do próximo dia de fotos
+  const n = agoraBR();
+  for (let k = 0; k < 7 && (!px || k < px.k); k++){
+    const d = new Date(n.date); d.setDate(d.getDate() + k);
+    const c = canceladoEm(d);
+    if (c && PONTOS.some(p => p.horario.dias.includes(d.getDay()))) return { ...c, k };
+  }
+  return null;
+}
+const quandoCx = c => c.k === 0 ? "hoje" : c.k === 1 ? "amanhã" : DIAS[c.d.getDay()];
+const motivoCx = c => c.recado || (c.chuva ? `Por causa da chuva, a equipe não vai para a estrada ${c.k > 1 ? "nesse dia" : quandoCx(c)}.` : c.recesso ? "A equipe está em recesso." : `A equipe não vai para a estrada ${c.k > 1 ? "nesse dia" : quandoCx(c)}.`);
 function situacao(){
   const n = agoraBR(), px = proximoDia(), al = ultimoAlbum();
   const idade = al && al.d ? Math.round((n.date - al.d) / 864e5) : 99;
-  const jaTeveHoje = PONTOS.some(p => p.horario.dias.includes(n.wd) && n.min >= toMin(p.horario.fim));
+  const cx = proximoCancelado(px);
+  if (cx && cx.k === 0 && idade > 0) return { modo: "cancelado", px, al, cx };
+  const jaTeveHoje = !canceladoEm(n.date) && PONTOS.some(p => p.horario.dias.includes(n.wd) && n.min >= toMin(p.horario.fim));
   if (px && px.vivo) return { modo: "vivo", px, al };
   if (jaTeveHoje && idade > 0) return { modo: "acaminho", px, al };
   if (al && idade <= 3) return { modo: "album", px, al };
+  if (cx) return { modo: "cancelado", px, al, cx };
   return { modo: px ? "proximo" : "album", px, al, antigo: idade > 6 };
 }
 const emPontos = px => px.ps.length === 1 ? "em 1 ponto" : `em ${px.ps.length} pontos`;
@@ -256,17 +287,20 @@ function linhaPontos(ps){
   return `<ul class="pontos">${ps.map(p => `<li><button type="button" data-ponto="${p.id}"><span class="ft">${mini(p, 400)}<i class="num">${p.n}</i></span><span><b>${p.nome}</b><span class="hr">${hora(p.horario.inicio)} às ${hora(p.horario.fim)}</span></span>${ic.seta}</button></li>`).join("")}</ul>`;
 }
 function desenharInicio(){
-  const { modo, px, al, antigo } = situacao();
+  const { modo, px, al, antigo, cx } = situacao();
   const btAlbum = (c, t) => al ? `<a class="bt ${c}" href="${al.url}" ${ext}>${ic.camera}${t || `Ver fotos de ${al.data}`}</a>` : `<a class="bt ${c}" href="${CONFIG.site}" ${ext}>${ic.camera}Ver minhas fotos</a>`;
   const btMapa = (c, t) => `<a class="bt ${c}" href="#mapa" data-ir="mapa">${ic.mapa}${t}</a>`;
   const T = {
     vivo:     () => [`Estamos ${CONFIG.regiao} agora`, `Até ${hora(px.fim)}, ${emPontos(px)}. Passe por um deles e depois ache suas fotos aqui.`, btMapa("ciano", "Ver os pontos") + btAlbum("vidro")],
     acaminho: () => ["As fotos de hoje estão a caminho", "Assim que o álbum entrar no site, o botão aparece aqui.", btAlbum("ciano") + btMapa("vidro", "Ver os pontos")],
     album:    () => [al && al.d && !antigo ? `As fotos de ${DIAS[al.d.getDay()]} já estão no site` : "Ache suas fotos", `Ache as suas com uma selfie ou pela placa da moto.${al && al.chamada ? " " + al.chamada : ""}`, btAlbum("ciano") + (px ? btMapa("vidro", "Onde vamos estar") : "")],
+    cancelado:() => [`${cap(quandoCx(cx))} não tem foto`, `${motivoCx(cx)}${px ? ` Voltamos ${DIAS[px.d.getDay()]}, ${ddmm(px.d)}, das ${hora(px.ini)} às ${hora(px.fim)}.` : ""}`, btAlbum("ciano") + (px ? btMapa("vidro", "Ver os pontos") : "")],
     proximo:  () => [`${nomeDia(px)} tem foto ${CONFIG.regiao}`, `${ddmm(px.d)}, das ${hora(px.ini)} às ${hora(px.fim)}, ${emPontos(px)}. Passe por lá e depois ache suas fotos aqui.`, btMapa("ciano", "Ver onde vamos estar") + btAlbum("vidro")]
   };
   const [h, t, b] = T[modo]();
-  $("#capa").innerHTML = `${modo === "vivo" ? '<span class="vivo">Fotografando agora</span>' : ""}<h1>${h}</h1><p>${t}</p><div class="acoes">${b}</div>`;
+  const chuva = modo === "cancelado" && cx.chuva;
+  document.querySelector(".capa").classList.toggle("chuva", chuva);
+  $("#capa").innerHTML = `${chuva ? `<span class="vivo sem">${ic.nuvem}Cancelado pela chuva</span>` : ""}${modo === "vivo" ? '<span class="vivo">Fotografando agora</span>' : ""}<h1>${h}</h1><p>${t}</p><div class="acoes">${b}</div>`;
   $("#ini-pontos").innerHTML = px ? `<div class="cartao"><div class="cab"><div><h2>${cap(DIAS[px.d.getDay()])}, ${ddmm(px.d)}</h2><p>${hora(px.ini)} às ${hora(px.fim)} · ${px.ps.length} ponto${px.ps.length > 1 ? "s" : ""}</p></div>${btMapa("", "Mapa")}</div>${linhaPontos(px.ps)}</div>` : "";
   $("#ini-album").innerHTML = al && modo !== "album" ? faixaAlbum(al) : "";
   desenharIniEvento();
@@ -308,6 +342,8 @@ function desenharAgenda(){
   const n = agoraBR(), blocos = [];
   for (let k = 0; k <= (n.wd === 0 ? 7 : 7 - n.wd); k++){
     const d = new Date(n.date); d.setDate(d.getDate() + k);
+    const cx = canceladoEm(d);
+    if (cx && PONTOS.some(p => p.horario.dias.includes(d.getDay()))){ blocos.push({ d, h: `<div class="cartao sem-foto">${cx.chuva ? ic.nuvem : ""}<div><h3>Não vamos fotografar</h3><p>${motivoCx({ ...cx, k })}</p></div></div>`, t: `${cap(DIAS[d.getDay()])}, ${ddmm(d)}`, s: k === 0 ? "hoje" : k === 1 ? "amanhã" : "" }); continue; }
     const ps = PONTOS.filter(p => p.horario.dias.includes(d.getDay()) && !(k === 0 && n.min >= toMin(p.horario.fim)));
     if (ps.length) blocos.push({ d, h: `<div class="cartao">${linhaPontos(ps)}</div>`, t: `${cap(DIAS[d.getDay()])}, ${ddmm(d)}`, s: k === 0 ? "hoje" : k === 1 ? "amanhã" : "" });
   }
@@ -507,7 +543,7 @@ document.addEventListener("error", e => {
 document.querySelectorAll("[data-loja]").forEach(a => { a.href = CONFIG.site; a.target = "_blank"; a.rel = "noopener"; });
 document.querySelectorAll("[data-wa]").forEach(a => { a.href = waLink(a.dataset.wa || CONFIG.mensagemWhats); a.target = "_blank"; a.rel = "noopener"; });
 $("#ano").textContent = agoraBR().date.getFullYear();
-const prontos = carregarPontos().catch(() => { falhou = true; }).then(() => {   // os pontos e o álbum aparecem sem esperar o resto
+const prontos = Promise.all([carregarPontos().catch(() => { falhou = true; }), carregarAvisos()]).then(() => {   // os pontos e o álbum aparecem sem esperar o resto
   PONTOS.forEach((p, k) => p.n = k + 1);
   desenharInicio(); desenharLista(); desenharAgenda();
 });
