@@ -292,3 +292,4 @@ footer .legal{border-top:1px solid rgba(255,255,255,.16);padding-top:14px;line-h
 @media (prefers-reduced-motion:reduce){.capa.chuva::before{animation:none}}
 .vivo.sem{color:var(--navy)}.vivo.sem::before{display:none}.vivo.sem svg{width:19px;height:19px}
 .sem-foto{display:flex;gap:14px;align-items:center;padding:18px}.sem-foto svg{width:38px;height:38px;flex:none;color:var(--azul)}.sem-foto p{margin:4px 0 0;color:var(--cinza)}
+.extra{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px}.extra p{margin:0;color:var(--cinza)}

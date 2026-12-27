@@ -67,18 +67,29 @@ async function lerAba(aba){
   return lerCSV(copia);
 }
 
-// Aba "Avisos": dias em que a equipe não vai. A data passa e o aviso some sozinho.
-let CANCELADOS = {};
+// Aba "Calendário": diz, dia a dia, se a equipe vai fotografar. Data que não está nela segue os dias de cada ponto.
+let CALENDARIO = {};
 const chaveDia = d => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
-const canceladoEm = d => CANCELADOS[chaveDia(d)] || null;
-async function carregarAvisos(){
-  const tab = porCabecalho(await lerAba("Avisos").catch(() => []));
-  if (!tab.length || !("nao vamos" in tab[0])) return;   // aba ainda não existe: o Google devolve a primeira aba
+const regraDo = d => CALENDARIO[chaveDia(d)] || null;
+const costumeiros = d => PONTOS.filter(p => p.horario.dias.includes(d.getDay()));
+function pontosDo(d){   // sábado ou feriado marcado: vão os pontos daquele dia da semana ou, se nenhum tiver, todos
+  const c = regraDo(d), ps = costumeiros(d);
+  return !c ? ps : !c.vai ? [] : ps.length ? ps : PONTOS;
+}
+function canceladoEm(d){   // domingo desmarcado sempre avisa; os outros dias, só com motivo ou recado
+  const c = regraDo(d);
+  return c && !c.vai && (c.motivo || c.recado || (d.getDay() === 0 && costumeiros(d).length)) ? c : null;
+}
+const feriadoEm = d => (regraDo(d) || {}).feriado || "";
+async function carregarCalendario(){
+  const tab = porCabecalho(await lerAba("Calendário").catch(() => []));
+  if (!tab.length || !("vamos fotografar" in tab[0])) return;   // aba não existe: o Google devolve a primeira aba
   const hoje = agoraBR().date;
   for (const o of tab){
-    const d = ativo(o["nao vamos"]) && lerData(campo(o,"data"), hoje); if (!d) continue;
+    const d = lerData(campo(o,"data"), hoje); if (!d) continue;
     const m = semAcento(campo(o,"motivo"));
-    CANCELADOS[chaveDia(d)] = { d, chuva: !m || m.startsWith("chuva"), recesso: m.startsWith("recesso"), recado: esc2(campo(o,"recado")) };
+    CALENDARIO[chaveDia(d)] = { d, vai: ativo(o["vamos fotografar"]), motivo: m, chuva: !m || m.startsWith("chuva"), recesso: m.startsWith("recesso"),
+      recado: esc2(campo(o,"recado")), feriado: esc2(campo(o,"feriado").replace(/\s*\(.*\)\s*$/, "")) };
   }
 }
 
@@ -248,11 +259,10 @@ function proximoDia(){
   const n = agoraBR();
   for (let k = 0; k < 60; k++){
     const d = new Date(n.date); d.setDate(d.getDate() + k);
-    if (canceladoEm(d)) continue;
-    const ps = PONTOS.filter(p => p.horario.dias.includes(d.getDay()) && !(k === 0 && n.min >= toMin(p.horario.fim)));
+    const ps = pontosDo(d).filter(p => !(k === 0 && n.min >= toMin(p.horario.fim)));
     if (!ps.length) continue;
     const ini = ps.map(p => p.horario.inicio).sort()[0], fim = ps.map(p => p.horario.fim).sort().pop();
-    return { d, ps, ini, fim, k, vivo: k === 0 && n.min >= toMin(ini) };
+    return { d, ps, ini, fim, k, feriado: feriadoEm(d), vivo: k === 0 && n.min >= toMin(ini) };
   }
   return null;
 }
@@ -261,7 +271,7 @@ function proximoCancelado(px){   // só interessa o cancelamento da semana e ant
   for (let k = 0; k < 7 && (!px || k < px.k); k++){
     const d = new Date(n.date); d.setDate(d.getDate() + k);
     const c = canceladoEm(d);
-    if (c && PONTOS.some(p => p.horario.dias.includes(d.getDay()))) return { ...c, k };
+    if (c) return { ...c, k };
   }
   return null;
 }
@@ -272,9 +282,11 @@ function situacao(){
   const idade = al && al.d ? Math.round((n.date - al.d) / 864e5) : 99;
   const cx = proximoCancelado(px);
   if (cx && cx.k === 0 && idade > 0) return { modo: "cancelado", px, al, cx };
-  const jaTeveHoje = !canceladoEm(n.date) && PONTOS.some(p => p.horario.dias.includes(n.wd) && n.min >= toMin(p.horario.fim));
+  const jaTeveHoje = pontosDo(n.date).some(p => n.min >= toMin(p.horario.fim));
   if (px && px.vivo) return { modo: "vivo", px, al };
   if (jaTeveHoje && idade > 0) return { modo: "acaminho", px, al };
+  if (idade > 0 && cx && cx.k <= 1) return { modo: "cancelado", px, al, cx };
+  if (idade > 0 && px && px.k <= 1) return { modo: "proximo", px, al };   // véspera ou manhã de um dia de fotos vale mais que o álbum
   if (al && idade <= 3) return { modo: "album", px, al };
   if (cx) return { modo: "cancelado", px, al, cx };
   return { modo: px ? "proximo" : "album", px, al, antigo: idade > 6 };
@@ -295,13 +307,13 @@ function desenharInicio(){
     acaminho: () => ["As fotos de hoje estão a caminho", "Assim que o álbum entrar no site, o botão aparece aqui.", btAlbum("ciano") + btMapa("vidro", "Ver os pontos")],
     album:    () => [al && al.d && !antigo ? `As fotos de ${DIAS[al.d.getDay()]} já estão no site` : "Ache suas fotos", `Ache as suas com uma selfie ou pela placa da moto.${al && al.chamada ? " " + al.chamada : ""}`, btAlbum("ciano") + (px ? btMapa("vidro", "Onde vamos estar") : "")],
     cancelado:() => [`${cap(quandoCx(cx))} não tem foto`, `${motivoCx(cx)}${px ? ` Voltamos ${DIAS[px.d.getDay()]}, ${ddmm(px.d)}, das ${hora(px.ini)} às ${hora(px.fim)}.` : ""}`, btAlbum("ciano") + (px ? btMapa("vidro", "Ver os pontos") : "")],
-    proximo:  () => [`${nomeDia(px)} tem foto ${CONFIG.regiao}`, `${ddmm(px.d)}, das ${hora(px.ini)} às ${hora(px.fim)}, ${emPontos(px)}. Passe por lá e depois ache suas fotos aqui.`, btMapa("ciano", "Ver onde vamos estar") + btAlbum("vidro")]
+    proximo:  () => [`${nomeDia(px)} tem foto ${CONFIG.regiao}`, `${ddmm(px.d)}${px.feriado ? ` (${px.feriado})` : ""}, das ${hora(px.ini)} às ${hora(px.fim)}, ${emPontos(px)}. Passe por lá e depois ache suas fotos aqui.`, btMapa("ciano", "Ver onde vamos estar") + btAlbum("vidro")]
   };
   const [h, t, b] = T[modo]();
   const chuva = modo === "cancelado" && cx.chuva;
   document.querySelector(".capa").classList.toggle("chuva", chuva);
   $("#capa").innerHTML = `${chuva ? `<span class="vivo sem">${ic.nuvem}Cancelado pela chuva</span>` : ""}${modo === "vivo" ? '<span class="vivo">Fotografando agora</span>' : ""}<h1>${h}</h1><p>${t}</p><div class="acoes">${b}</div>`;
-  $("#ini-pontos").innerHTML = px ? `<div class="cartao"><div class="cab"><div><h2>${cap(DIAS[px.d.getDay()])}, ${ddmm(px.d)}</h2><p>${hora(px.ini)} às ${hora(px.fim)} · ${px.ps.length} ponto${px.ps.length > 1 ? "s" : ""}</p></div>${btMapa("", "Mapa")}</div>${linhaPontos(px.ps)}</div>` : "";
+  $("#ini-pontos").innerHTML = px ? `<div class="cartao"><div class="cab"><div><h2>${cap(DIAS[px.d.getDay()])}, ${ddmm(px.d)}</h2><p>${hora(px.ini)} às ${hora(px.fim)} · ${px.ps.length} ponto${px.ps.length > 1 ? "s" : ""}${px.feriado ? ` · ${px.feriado}` : ""}</p></div>${btMapa("", "Mapa")}</div>${linhaPontos(px.ps)}</div>` : "";
   $("#ini-album").innerHTML = al && modo !== "album" ? faixaAlbum(al) : "";
   desenharIniEvento();
 }
@@ -340,12 +352,18 @@ function desenharEventos(){
 /* ---------- agenda ---------- */
 function desenharAgenda(){
   const n = agoraBR(), blocos = [];
-  for (let k = 0; k <= (n.wd === 0 ? 7 : 7 - n.wd); k++){
+  const ate = n.wd === 0 ? 7 : 7 - n.wd, quando = (d, k) => [k === 0 ? "hoje" : k === 1 ? "amanhã" : "", feriadoEm(d)].filter(Boolean).join(" · ");
+  for (let k = 0; k <= 45; k++){
     const d = new Date(n.date); d.setDate(d.getDate() + k);
     const cx = canceladoEm(d);
-    if (cx && PONTOS.some(p => p.horario.dias.includes(d.getDay()))){ blocos.push({ d, h: `<div class="cartao sem-foto">${cx.chuva ? ic.nuvem : ""}<div><h3>Não vamos fotografar</h3><p>${motivoCx({ ...cx, k })}</p></div></div>`, t: `${cap(DIAS[d.getDay()])}, ${ddmm(d)}`, s: k === 0 ? "hoje" : k === 1 ? "amanhã" : "" }); continue; }
-    const ps = PONTOS.filter(p => p.horario.dias.includes(d.getDay()) && !(k === 0 && n.min >= toMin(p.horario.fim)));
-    if (ps.length) blocos.push({ d, h: `<div class="cartao">${linhaPontos(ps)}</div>`, t: `${cap(DIAS[d.getDay()])}, ${ddmm(d)}`, s: k === 0 ? "hoje" : k === 1 ? "amanhã" : "" });
+    if (k > ate){   // depois de domingo, só os dias extras marcados no calendário, em resumo
+      const ex = regraDo(d) && !costumeiros(d).length ? pontosDo(d) : [];
+      if (ex.length) blocos.push({ d, h: `<div class="cartao extra"><p>${hora(ex.map(p => p.horario.inicio).sort()[0])} às ${hora(ex.map(p => p.horario.fim).sort().pop())} · ${ex.length} ponto${ex.length > 1 ? "s" : ""}</p><a class="bt" href="#mapa" data-ir="mapa">${ic.mapa}Mapa</a></div>`, t: `${cap(DIAS[d.getDay()])}, ${ddmm(d)}`, s: quando(d, k) });
+      continue;
+    }
+    if (cx){ blocos.push({ d, h: `<div class="cartao sem-foto">${cx.chuva ? ic.nuvem : ""}<div><h3>Não vamos fotografar</h3><p>${motivoCx({ ...cx, k })}</p></div></div>`, t: `${cap(DIAS[d.getDay()])}, ${ddmm(d)}`, s: quando(d, k) }); continue; }
+    const ps = pontosDo(d).filter(p => !(k === 0 && n.min >= toMin(p.horario.fim)));
+    if (ps.length) blocos.push({ d, h: `<div class="cartao">${linhaPontos(ps)}</div>`, t: `${cap(DIAS[d.getDay()])}, ${ddmm(d)}`, s: quando(d, k) });
   }
   for (const e of eventosJuntos()) blocos.push({ d: e.data, h: cartaoEvento(e, true), t: dataEvento(e), s: "evento" });
   $("#agenda").innerHTML = blocos.sort((a,b) => a.d - b.d).map(b => `<div class="dia"><h2>${b.t}${b.s ? ` <small>${b.s}</small>` : ""}</h2>${b.h}</div>`).join("") || '<div class="cartao vazio">Nada marcado por enquanto.</div>';
@@ -543,7 +561,7 @@ document.addEventListener("error", e => {
 document.querySelectorAll("[data-loja]").forEach(a => { a.href = CONFIG.site; a.target = "_blank"; a.rel = "noopener"; });
 document.querySelectorAll("[data-wa]").forEach(a => { a.href = waLink(a.dataset.wa || CONFIG.mensagemWhats); a.target = "_blank"; a.rel = "noopener"; });
 $("#ano").textContent = agoraBR().date.getFullYear();
-const prontos = Promise.all([carregarPontos().catch(() => { falhou = true; }), carregarAvisos()]).then(() => {   // os pontos e o álbum aparecem sem esperar o resto
+const prontos = Promise.all([carregarPontos().catch(() => { falhou = true; }), carregarCalendario()]).then(() => {   // os pontos e o álbum aparecem sem esperar o resto
   PONTOS.forEach((p, k) => p.n = k + 1);
   desenharInicio(); desenharLista(); desenharAgenda();
 });
